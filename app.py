@@ -1,14 +1,53 @@
-from flask import Flask, jsonify
+import logging
+from flask import Flask, jsonify, request
+
+logging.basicConfig(
+    level=logging.INFO,
+    format='{"time": "%(asctime)s", "level": "%(levelname)s", "message": "%(message)s"}'
+)
+logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 
+tasks = []
+
 @app.route("/")
 def home():
-    return "Hello, this is my todo app"
+    logger.info("home page opened")
+    return "Hello, this is my todo app - Tahani Hamid 20222022784"
 
 @app.route("/health")
 def health():
     return jsonify({"status": "ok"})
+
+@app.route("/tasks", methods=["GET"])
+def get_tasks():
+    logger.info("getting all tasks")
+    return jsonify(tasks)
+
+@app.route("/tasks", methods=["POST"])
+def add_task():
+    data = request.get_json(silent=True)
+    if not data or "title" not in data:
+        logger.warning("someone tried to add a task without a title")
+        return jsonify({"error": "title is required"}), 400
+
+    new_id = tasks[-1]["id"] + 1 if tasks else 1
+    task = {"id": new_id, "title": data["title"]}
+    tasks.append(task)
+    logger.info(f"new task added with id {new_id}")
+    return jsonify(task), 201
+
+@app.route("/tasks/<int:task_id>", methods=["DELETE"])
+def delete_task(task_id):
+    for task in tasks:
+        if task["id"] == task_id:
+            tasks.remove(task)
+            logger.info(f"task {task_id} deleted")
+            return jsonify({"message": "task deleted"})
+
+    logger.error(f"task {task_id} not found")
+    return jsonify({"error": "task not found"}), 404
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8000)
