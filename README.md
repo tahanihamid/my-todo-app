@@ -24,3 +24,13 @@ Then open http://localhost:8000
 ## How to run the tests
 
     python -m pytest -v
+
+ ## Run with Docker
+
+    docker compose up --build
+
+Then open http://localhost:8000/health
+
+To stop it press Ctrl + C and then:
+
+    docker compose down
