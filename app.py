@@ -1,5 +1,7 @@
 import logging
+import time
 from flask import Flask, jsonify, request
+from prometheus_client import Counter, Histogram, generate_latest
 
 logging.basicConfig(
     level=logging.INFO,
@@ -10,6 +12,21 @@ logger = logging.getLogger(__name__)
 app = Flask(__name__)
 
 tasks = []
+
+REQUEST_COUNT = Counter("app_requests_total", "Total number of requests", ["method", "endpoint", "status"])
+REQUEST_TIME = Histogram("app_request_duration_seconds", "How long a request takes", ["endpoint"])
+
+@app.before_request
+def start_timer():
+    request.start_time = time.time()
+
+@app.after_request
+def record_metrics(response):
+    if request.path != "/metrics":
+        duration = time.time() - request.start_time
+        REQUEST_COUNT.labels(request.method, request.path, response.status_code).inc()
+        REQUEST_TIME.labels(request.path).observe(duration)
+    return response
 
 @app.route("/")
 def home():
@@ -48,6 +65,11 @@ def delete_task(task_id):
 
     logger.error(f"task {task_id} not found")
     return jsonify({"error": "task not found"}), 404
+
+@app.route("/metrics")
+def metrics():
+    return generate_latest(), 200, {"Content-Type": "text/plain"}
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8000)
