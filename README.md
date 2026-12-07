@@ -52,3 +52,15 @@ To load it: Dashboards > New > Import, then upload this file.
 The dashboard shows:
 - Request Count for each endpoint
 - Average Response Time
+
+## Logging (Loki)
+
+The app logs are collected by Grafana Alloy and sent to Loki.
+
+- Loki: http://localhost:3100
+- In Grafana go to Explore and choose Loki
+
+Example queries:
+- All app logs: {container="todo-app-app-1"}
+- Only errors: {container="todo-app-app-1"} | json | level="ERROR"
+- Search a word: {container="todo-app-app-1"} |= "title"
